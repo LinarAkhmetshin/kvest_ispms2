@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Квест ИФПМ СО РАН</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#1f4037,#99f2c8);
+    margin:0;
+    padding:15px;
+    text-align:center;
+}
+.container{
+    max-width:800px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:15px;
+}
+input{padding:10px;width:80%;margin-top:10px;}
+button{padding:10px 15px;margin-top:10px;}
+#timer{font-size:20px;margin-bottom:15px;}
+.hidden{display:none;}
+.error{color:red;}
+.success{color:green;}
+.hint{color:blue;margin-top:10px;}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h2>Квест ИФПМ СО РАН</h2>
+
+<div id="startBlock">
+<input type="text" id="teamName" placeholder="Название команды">
+<br>
+<button onclick="startGame()">Старт</button>
+</div>
+
+<div id="gameBlock" class="hidden">
+<div id="timer">00:00</div>
+<div id="task"></div>
+
+<input type="text" id="codeInput" placeholder="Введите код">
+<br>
+<button onclick="submitCode()">Отправить</button>
+<br>
+<button id="hint1" class="hidden" onclick="showHint(1)">Подсказка 1</button>
+<button id="hint2" class="hidden" onclick="showHint(2)">Подсказка 2</button>
+
+<div id="message"></div>
+<div id="hintText" class="hint"></div>
+</div>
+
+</div>
+
+<script>
+
+let stage=1;
+let startTime=0;
+let timerInterval;
+let penalty=0;
+let stageProgress=0;
+let teamName="";
+
+function saveGame(){
+    localStorage.setItem("questData", JSON.stringify({
+        stage,
+        startTime,
+        penalty,
+        stageProgress,
+        teamName
+    }));
+}
+
+function loadGame(){
+    const data=localStorage.getItem("questData");
+    if(data){
+        const obj=JSON.parse(data);
+        stage=obj.stage;
+        startTime=obj.startTime;
+        penalty=obj.penalty;
+        stageProgress=obj.stageProgress;
+        teamName=obj.teamName;
+
+        document.getElementById("startBlock").classList.add("hidden");
+        document.getElementById("gameBlock").classList.remove("hidden");
+        timerInterval=setInterval(updateTimer,1000);
+        loadStage();
+    }
+}
+
+function startGame(){
+    teamName=document.getElementById("teamName").value.trim();
+    if(!teamName){alert("Введите название команды");return;}
+
+    startTime=Date.now();
+    penalty=0;
+    stage=1;
+    stageProgress=0;
+
+    document.getElementById("startBlock").classList.add("hidden");
+    document.getElementById("gameBlock").classList.remove("hidden");
+
+    timerInterval=setInterval(updateTimer,1000);
+    loadStage();
+    saveGame();
+}
+
+function updateTimer(){
+    let diff=Math.floor((Date.now()-startTime)/1000)+penalty;
+    let m=Math.floor(diff/60);
+    let s=diff%60;
+    document.getElementById("timer").innerText=
+    String(m).padStart(2,'0')+":"+String(s).padStart(2,'0');
+}
+
+function loadStage(){
+    document.getElementById("message").innerHTML="";
+    document.getElementById("hintText").innerHTML="";
+    document.getElementById("codeInput").value="";
+    document.getElementById("hint1").classList.add("hidden");
+    document.getElementById("hint2").classList.add("hidden");
+
+    let task="";
+
+    switch(stage){
+        case 1: task="Задание I: Найдите предмет и отправьте код."; break;
+        case 2: task="Задание II: Самая горячая локация. Введите 5 кодов формата is0."; break;
+        case 3: task="Задание III: Найдите код."; break;
+        case 4: task="Задание IV: Ищите код у динозавра."; break;
+        case 5: task="Задание V: Введите шифр."; break;
+        case 6: task="Задание VI: Найдите вторую горячую локацию."; break;
+        case 7: task="Задание VII: Место притяжения."; break;
+        case 8: task="Задание VIII: Где улитка?"; break;
+        case 9: task="Задание IX: Объект с динозавром."; break;
+        case 10: task="Задание X: Финальный код."; break;
+    }
+
+    document.getElementById("task").innerText=task;
+    saveGame();
+}
+
+function submitCode(){
+    let input=document.getElementById("codeInput").value.trim();
+    let lower=input.toLowerCase();
+    document.getElementById("codeInput").value="";
+
+    function wrong(){
+        penalty+=5;
+        document.getElementById("message").innerHTML="<span class='error'>Неверный код. +5 секунд</span>";
+        saveGame();
+    }
+
+    switch(stage){
+        case 1:
+            if(input==="1"){stage++;stageProgress=0;loadStage();}
+            else wrong();
+            break;
+
+        case 2:
+            if(/^is[0-9]$/.test(lower)){
+                stageProgress++;
+                if(stageProgress===5){stage++;stageProgress=0;loadStage();}
+                saveGame();
+            } else wrong();
+            break;
+
+        case 3:
+            if(input==="2"){stage++;loadStage();}
+            else wrong();
+            break;
+
+        case 4:
+            if(lower==="мезо"){stage++;loadStage();}
+            else wrong();
+            break;
+
+        case 5:
+            if(input==="2026"){stage++;loadStage();}
+            else wrong();
+            break;
+
+        case 6:
+            if(lower==="баня второго корпуса"){stage++;loadStage();}
+            else wrong();
+            break;
+
+        case 7:
+            if(input==="403(2)"){stage++;loadStage();}
+            else wrong();
+            break;
+
+        case 8:
+            if(lower==="колубаев"){stage++;loadStage();}
+            else wrong();
+            break;
+
+        case 9:
+            if(lower==="фотоконкурс"){stage++;loadStage();}
+            else wrong();
+            break;
+
+        case 10:
+            if(input==="1730"){
+                clearInterval(timerInterval);
+                localStorage.removeItem("questData");
+                document.getElementById("task").innerHTML=
+                "<h3>Финиш!</h3>Время: "+document.getElementById("timer").innerText+
+                "<br><br>Сделайте скриншот экрана.";
+                document.getElementById("codeInput").style.display="none";
+            }
+            else wrong();
+            break;
+    }
+}
+
+window.onload=loadGame;
+
+</script>
+
+</body>
+</html>
